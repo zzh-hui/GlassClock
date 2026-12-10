@@ -143,7 +143,10 @@ GlassClock/
 │  ├─ VirtualScreenEditor.cs
 │  └─ GlassClock.csproj
 ├─ installer/
-│  └─ GlassClock.iss
+│  ├─ GlassClock.nsi     NSIS 安装包脚本（实际用来出安装版）
+│  └─ GlassClock.iss     Inno Setup 脚本（备选）
+├─ installer-output/
+│  └─ GlassClockSetup-1.0.0.exe
 └─ bin/Release/
    └─ GlassClock.exe
 ```
@@ -181,11 +184,26 @@ mcs -sdk:4 -target:winexe -out:GlassClock.exe \
   -r:System.Windows.Forms.dll -r:System.Xml.dll *.cs
 ```
 
+### 打安装包
+
+用 NSIS 3（Windows 上装 NSIS 后右键 `.nsi` → Compile，或命令行）：
+
+```text
+makensis installer\GlassClock.nsi
+```
+
+产物在 `installer-output\GlassClockSetup-1.0.0.exe`。安装向导里有目录选择页，可以改安装路径；桌面快捷方式在组件页里单独勾选，默认不勾。卸载时会问要不要一并删掉 `%AppData%\GlassClock` 的配置。
+
 ---
 
 ## 使用
 
-到 [Releases](https://github.com/zzh-hui/GlassClock/releases/latest) 下载 `GlassClock.exe`，放到任意目录双击运行。不用安装，不写注册表，配置存在 `%AppData%\GlassClock\config.xml`。
+到 [Releases](https://github.com/zzh-hui/GlassClock/releases/latest) 下载，两种版本任选：
+
+- **安装版** `GlassClockSetup-1.0.0.exe`：双击安装，向导里可以改安装路径；会写卸载信息，之后能在「应用和功能」里卸载。桌面快捷方式在组件页单独勾选，默认不建。
+- **绿色版** `GlassClock.exe`：单文件，放哪都能跑，删掉即卸载。
+
+两个版本的配置都存在 `%AppData%\GlassClock\config.xml`，不写系统设置，不动别的软件。
 
 托盘图标：
 
