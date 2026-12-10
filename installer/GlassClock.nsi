@@ -47,13 +47,16 @@ VIAddVersionKey "LegalCopyright"  "${APP_PUB}"
 
 ; 运行前检查 .NET Framework 4.x（只提示，不强制拦截）
 Function .onInit
+  ; 静默安装（/S）时不弹窗，避免批量部署卡在提示上
+  IfSilent onInitDone
   ReadRegDWORD $0 HKLM "SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" "Release"
   ${If} $0 < 378389
     MessageBox MB_YESNO|MB_ICONEXCLAMATION \
       "没有检测到 .NET Framework 4.0 或更高版本。$\r$\n$\r$\n${APP_NAME} 需要它才能运行；Windows 10 / 11 通常已经自带。$\r$\n$\r$\n仍要继续安装吗？" \
-      IDYES +2
+      IDYES onInitDone
     Abort
   ${EndIf}
+onInitDone:
 FunctionEnd
 
 Section "${APP_NAME} 主程序" SecMain
