@@ -185,11 +185,7 @@ mcs -sdk:4 -target:winexe -out:GlassClock.exe \
 
 ## 使用
 
-直接运行：
-
-```text
-GlassClock.exe
-```
+到 [Releases](https://github.com/zzh-hui/GlassClock/releases/latest) 下载 `GlassClock.exe`，放到任意目录双击运行。不用安装，不写注册表，配置存在 `%AppData%\GlassClock\config.xml`。
 
 托盘图标：
 
