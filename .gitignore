@@ -1,0 +1,8 @@
+bin/Debug/
+src/GlassClock/bin/
+src/GlassClock/obj/
+*.pdb
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
