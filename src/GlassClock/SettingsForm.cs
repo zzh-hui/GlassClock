@@ -15,6 +15,11 @@ namespace GlassClock
         private Panel _content;
         private Panel[] _pages;
         private Button[] _navButtons;
+        private int _selectedNav;
+
+        // 导航配色：未选中透明底、悬停浅灰、选中保持绿色
+        private static readonly Color NAV_HOVER = Color.FromArgb(95, 99, 106);
+        private static readonly Color NAV_SELECTED = Color.FromArgb(31, 170, 89);
 
         private TextBox _formatBox;
         private Label _formatPreview;
@@ -82,6 +87,9 @@ namespace GlassClock
                 b.Font = new Font("Microsoft YaHei", 10);
                 int index = i;
                 b.Click += delegate { SelectPage(index); };
+                // 悬停底色在 SelectPage 里按选中状态设置：未选中=浅灰，选中=绿色
+                b.FlatAppearance.MouseOverBackColor = NAV_HOVER;
+                b.FlatAppearance.MouseDownBackColor = NAV_HOVER;
                 _navButtons[i] = b;
                 _nav.Controls.Add(b);
             }
@@ -261,46 +269,74 @@ namespace GlassClock
             p.Controls.Add(input);
 
             GroupBox help = Group("格式符号说明（大小写敏感）", 10, 260, 780, 300);
-            TextBox guide = new TextBox();
-            guide.Multiline = true;
-            guide.ReadOnly = true;
-            guide.ScrollBars = ScrollBars.Vertical;
-            guide.Location = new Point(16, 38);
-            guide.Size = new Size(740, 242);
-            guide.Font = new Font("Consolas", 10);
+            // 固定两列布局：每行一个符号 Label + 一个说明 Label，列宽写死，
+            // 不再依赖 Consolas 等宽字体和空格对齐（部分机型字体回退/高 DPI 会错位）。
+            Panel guide = new Panel();
+            guide.Location = new Point(16, 34);
+            guide.Size = new Size(742, 252);
             guide.BackColor = Color.White;
-            guide.Text =
-                "y      年份，不补零，例如 2026\n" +
-                "yy     两位年份，例如 26\n" +
-                "yyyy   四位年份，例如 2026\n" +
-                "M      月份，不补零，例如 12\n" +
-                "MM     两位月份，例如 12\n" +
-                "MMM    月份缩写，例如 Dec\n" +
-                "MMMM   月份全称，例如 December\n" +
-                "d      日期，不补零，例如 9\n" +
-                "dd     两位日期，例如 09\n" +
-                "ddd    星期缩写，例如 Wed\n" +
-                "dddd   星期全称，例如 Wednesday\n" +
-                "H      24 小时制小时，不补零，例如 9 / 23\n" +
-                "HH     两位 24 小时制小时，例如 09\n" +
-                "h      12 小时制小时，不补零\n" +
-                "hh     两位 12 小时制小时\n" +
-                "m      分钟，不补零；注意小写 m 是分钟\n" +
-                "mm     两位分钟\n" +
-                "s      秒，不补零\n" +
-                "ss     两位秒\n" +
-                "f / ff / fff      小数秒，不足位不补零\n" +
-                "F / FF / FFF      小数秒，末尾 0 不显示\n" +
-                "t / tt            上午/下午标记\n" +
-                "g / gg / gggg     纪元（公元等）\n" +
-                "z / zz / zzz      时区偏移，例如 +08:00\n" +
-                "K                 时区信息\n" +
-                ":                 时间分隔符\n" +
-                "/                 日期分隔符\n" +
-                "'文字'             原样输出文字，例如 '现在'\n" +
-                "\\x                转义单个字符，避免被当成格式符\n" +
-                "%                 强制把单个字符解释为格式符\n\n" +
-                "提示：M 是月，m 是分；H 是 24 小时，h 是 12 小时。";
+            guide.BorderStyle = BorderStyle.FixedSingle;
+            guide.AutoScroll = true;
+
+            string[,] rows = new string[,]
+            {
+                {"y", "年份，不补零，例如 2026"},
+                {"yy", "两位年份，例如 26"},
+                {"yyyy", "四位年份，例如 2026"},
+                {"M", "月份，不补零，例如 12"},
+                {"MM", "两位月份，例如 12"},
+                {"MMM", "月份缩写，例如 Dec"},
+                {"MMMM", "月份全称，例如 December"},
+                {"d", "日期，不补零，例如 9"},
+                {"dd", "两位日期，例如 09"},
+                {"ddd", "星期缩写，例如 Wed"},
+                {"dddd", "星期全称，例如 Wednesday"},
+                {"H", "24 小时制小时，不补零，例如 9 / 23"},
+                {"HH", "两位 24 小时制小时，例如 09"},
+                {"h", "12 小时制小时，不补零"},
+                {"hh", "两位 12 小时制小时"},
+                {"m", "分钟，不补零；注意小写 m 是分钟"},
+                {"mm", "两位分钟"},
+                {"s", "秒，不补零"},
+                {"ss", "两位秒"},
+                {"f / ff / fff", "小数秒，不足位不补零"},
+                {"F / FF / FFF", "小数秒，末尾 0 不显示"},
+                {"t / tt", "上午/下午标记"},
+                {"g / gg / gggg", "纪元（公元等）"},
+                {"z / zz / zzz", "时区偏移，例如 +08:00"},
+                {"K", "时区信息"},
+                {":", "时间分隔符"},
+                {"/", "日期分隔符"},
+                {"'文字'", "原样输出文字，例如 '现在'"},
+                {"\\x", "转义单个字符，避免被当成格式符"},
+                {"%", "强制把单个字符解释为格式符"},
+            };
+            int rowH = 19;
+            int line = 0;
+            for (int r = 0; r < rows.GetLength(0); r++)
+            {
+                int top = 6 + line * rowH;
+                Label sym = new Label
+                {
+                    Text = rows[r, 0], Left = 10, Top = top, Width = 118, Height = rowH,
+                    Font = new Font("Consolas", 10), ForeColor = Color.FromArgb(28, 32, 38)
+                };
+                Label desc = new Label
+                {
+                    Text = rows[r, 1], Left = 132, Top = top, Width = 596, Height = rowH,
+                    Font = new Font("Microsoft YaHei", 9), ForeColor = Color.FromArgb(80, 88, 98)
+                };
+                guide.Controls.Add(sym);
+                guide.Controls.Add(desc);
+                line++;
+            }
+            Label tip = new Label
+            {
+                Text = "提示：M 是月，m 是分；H 是 24 小时，h 是 12 小时。",
+                Left = 10, Top = 6 + line * rowH + 6, Width = 718, Height = rowH,
+                Font = new Font("Microsoft YaHei", 9, FontStyle.Bold), ForeColor = Color.FromArgb(180, 60, 40)
+            };
+            guide.Controls.Add(tip);
             help.Controls.Add(guide);
             p.Controls.Add(help);
         }
@@ -477,18 +513,26 @@ namespace GlassClock
 
         private void SelectPage(int index)
         {
+            _selectedNav = index;
             for (int i = 0; i < _pages.Length; i++)
             {
                 _pages[i].Visible = i == index;
-                if (i == index)
+                bool selected = i == index;
+                if (selected)
                 {
-                    _navButtons[i].BackColor = Color.FromArgb(31, 170, 89);
+                    _navButtons[i].BackColor = NAV_SELECTED;
                     _navButtons[i].ForeColor = Color.White;
+                    // 选中项：悬停仍保持绿色，不改
+                    _navButtons[i].FlatAppearance.MouseOverBackColor = NAV_SELECTED;
+                    _navButtons[i].FlatAppearance.MouseDownBackColor = NAV_SELECTED;
                 }
                 else
                 {
                     _navButtons[i].BackColor = Color.Transparent;
                     _navButtons[i].ForeColor = Color.FromArgb(210, 216, 224);
+                    // 未选中项：悬停浅灰、白字，保证可读
+                    _navButtons[i].FlatAppearance.MouseOverBackColor = NAV_HOVER;
+                    _navButtons[i].FlatAppearance.MouseDownBackColor = NAV_HOVER;
                 }
             }
         }

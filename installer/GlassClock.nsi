@@ -1,13 +1,13 @@
 ; GlassClock 安装程序（NSIS 3）
 ; 编译：makensis installer/GlassClock.nsi
-; 产物：installer-output/GlassClockSetup-1.0.0.exe
+; 产物：installer-output/GlassClockSetup-1.1.0.exe
 
 Unicode true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 
 !define APP_NAME    "GlassClock"
-!define APP_VERSION "1.0.0"
+!define APP_VERSION "1.1.0"
 !define APP_PUB     "zzh-hui"
 !define APP_URL     "https://github.com/zzh-hui/GlassClock"
 !define APP_EXE     "GlassClock.exe"
@@ -23,7 +23,7 @@ SetCompressor /SOLID lzma
 SetCompressorDictSize 32
 BrandingText "${APP_NAME} ${APP_VERSION}"
 
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.1.0.0"
 VIAddVersionKey "ProductName"     "${APP_NAME}"
 VIAddVersionKey "FileDescription" "${APP_NAME} 安装程序"
 VIAddVersionKey "FileVersion"     "${APP_VERSION}"

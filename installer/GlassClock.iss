@@ -3,7 +3,7 @@
 ; 注意：.NET Framework 4.0 需要用户系统自带，或由安装程序引导安装。
 
 #define MyAppName "GlassClock"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "zzh-hui"
 #define MyAppURL "https://github.com/zzh-hui/GlassClock"
 #define MyAppExeName "GlassClock.exe"
